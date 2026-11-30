@@ -9,10 +9,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
+from pm.filesystem import is_junction, long_root
 from pm.install import _lockfile
 from pm.lock import Facts
 from pm.registry import get_package, walk
@@ -21,6 +23,11 @@ from pm.testenv import DEVELOPER_TOOLS
 
 # The browser tool installs it on first use; Squirrel.Mac before Electron 44.7 can't download a 1 GiB update ZIP.
 _FIRST_USE_ON_MACOS = frozenset({"chromium"})
+# Non-excluded extension (MakeAppx skips DEFLATE on .zip/.tar/.gz/.cab): storing
+# members uncompressed inside .hpkg lets MakeAppx compress 64 KiB blocks natively
+# while collapsing ~33k loose Windows uv-cache entries into one MSIX entry.
+UV_CACHE_ARCHIVE_NAME = "uv-cache.hpkg"
+_DETERMINISTIC_ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 
 
 def _bundle_package_names(target: str | None = None) -> list[str]:
@@ -80,7 +87,63 @@ def _arch_guard(store_dir: Path) -> list[str]:
 
 from pm.uv_cache_prune import lock_package_names, prune_uv_cache_to_lock
 
-__all__ = ["lock_package_names", "prune_uv_cache_to_lock", "stage_uv_cache"]
+__all__ = ["UV_CACHE_ARCHIVE_NAME", "lock_package_names", "pack_uv_cache_archive", "prune_uv_cache_to_lock", "stage_uv_cache"]
+
+
+def _raise_walk_error(error: OSError) -> None:
+    """``os.walk`` skips a directory it cannot list; an archive missing that subtree must not ship."""
+    raise error
+
+
+def pack_uv_cache_archive(source: Path, archive_path: Path) -> int:
+    """Pack a staged Windows uv-cache tree into a deterministic ZIP_STORED ``.hpkg``.
+
+    Uses ``ZIP_STORED`` under the non-excluded ``.hpkg`` extension so MakeAppx
+    DEFLATE-compresses each 64 KiB block natively (preserving MSIX size and
+    block-level delta updates) while collapsing tens of thousands of cache files
+    into one MSIX entry. Members are sorted with ``archive-v0/`` first so
+    streaming extraction publishes archive buckets before wheel pointers.
+    """
+    root = long_root(source)
+    entries: list[tuple[str, Path]] = []
+    for directory, dirs, files in os.walk(root, onerror=_raise_walk_error):
+        dir_path = Path(directory)
+        dirs.sort()
+        for name in dirs:
+            candidate = dir_path / name
+            if candidate.is_symlink() or is_junction(candidate):
+                raise ValueError(f"uv-cache archive cannot contain symlink or junction: {candidate}")
+        for name in sorted(files):
+            candidate = dir_path / name
+            if candidate.is_symlink() or is_junction(candidate):
+                raise ValueError(f"uv-cache archive cannot contain symlink or junction: {candidate}")
+            rel = candidate.relative_to(root).as_posix()
+            if rel == ".seeded":
+                continue
+            entries.append((rel, candidate))
+    entries.sort(key=lambda item: (not item[0].startswith("archive-v0/"), item[0]))
+
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    # A fixed name, so the next pack replaces what a killed one left: desktop packaging ships
+    # the payload directory whole. The caller's preparation lock keeps two packs apart. The
+    # leftover is unlinked, never opened, so a link left there can't be written through.
+    staging_path = archive_path.with_name(f".{archive_path.name}.tmp")
+    staging_path.unlink(missing_ok=True)
+    try:
+        with zipfile.ZipFile(staging_path, "x", compression=zipfile.ZIP_STORED, allowZip64=True) as zf:
+            for rel, candidate in entries:
+                info = zipfile.ZipInfo(filename=rel, date_time=_DETERMINISTIC_ZIP_TIME)
+                info.compress_type = zipfile.ZIP_STORED
+                info.external_attr = 0o644 << 16
+                with candidate.open("rb") as src:
+                    # zipfile chooses the member's ZIP64 header from this size before writing.
+                    info.file_size = os.fstat(src.fileno()).st_size
+                    with zf.open(info, "w") as dst:
+                        shutil.copyfileobj(src, dst, length=1024 * 1024)
+        os.replace(staging_path, archive_path)
+    finally:
+        staging_path.unlink(missing_ok=True)
+    return len(entries)
 
 
 def stage_uv_cache(source: Path, destination: Path) -> None:
@@ -336,6 +399,10 @@ def _prepare_native(*, out: Path, ref: str, source: Path, cache: Path,
         from scripts.bundles.msix_names import drop_msix_reserved_names
         for tree in drop_msix_reserved_names(out):
             print(f"✓ msix: dropped {tree.as_posix()} (holds a package-reserved name, never read at runtime)")
+        archive_path = out / UV_CACHE_ARCHIVE_NAME
+        packed = pack_uv_cache_archive(payload_cache, archive_path)
+        shutil.rmtree(long_root(payload_cache))
+        print(f"✓ uv-cache: packed {packed} entries into {UV_CACHE_ARCHIVE_NAME} (ZIP_STORED)", flush=True)
 
     bad = _arch_guard(store_dir)
     for line in bad:
@@ -360,6 +427,13 @@ def _prepare_native(*, out: Path, ref: str, source: Path, cache: Path,
     from scripts.bundles.bytecode import bake_bytecode
     baked = bake_bytecode(out, python_bin)
     print(f"✓ baked bytecode ({baked['modules']} modules, unchecked-hash, owner-writable caches)")
+    if current_target().startswith("win32-"):
+        from scripts.bundles.hpkg_packages import pack_pilot_site_packages
+        for info in pack_pilot_site_packages(site, python_bin):
+            print(
+                f"✓ hpkg: packed {info['package']} into {info['archive']} "
+                f"({info['members']} members, {info['pyc_checked']} unchecked-hash pycs verified)"
+            )
     inputs = AgentInputs(
         project=repo_dir / "pyproject.toml", code=repo_dir, repo="hermes-agent",
         placement="contained", target=current_target(), python=python_bin,
