@@ -105,6 +105,8 @@ _TRIGGER_EVERYTHING = {
     "security": {"tirith_enabled": True, "tirith_path": "x"},
     "browser": {"backend": "x", "extension_control": True},
     "platforms": {"dingtalk": {"enabled": True}},
+    "moa": {"presets": {"p": {"reference_models": [{"provider": "openai-codex", "model": "gpt-5.5"}],
+                              "aggregator": {"provider": "openrouter", "model": "m"}}}},
 }
 
 
@@ -312,7 +314,7 @@ class TestNewerStamp:
         from hermes_cli.config import load_config, migrate_config
         import tools.mcp.client as core
         from tools.mcp import discovery
-        from tools.mcp.common import mcp_server_enabled
+        from tools.mcp.state import mcp_server_enabled
 
         config_path = self._newer(tmp_path, monkeypatch)
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))

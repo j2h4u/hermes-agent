@@ -34,9 +34,9 @@ def test_mcp_progress_notifications_reach_tool_progress_callback(monkeypatch, tm
         encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
 
-    from agent.tool_progress_relay import bound_tool_progress
+    from tools.context import bound_tool_progress
     from tools.mcp import discovery as disc
-    from tools.mcp import loop as _loop
+    from tools.mcp import runtime as _loop
     from tools.registry import registry
 
     events = []
@@ -46,7 +46,7 @@ def test_mcp_progress_notifications_reach_tool_progress_callback(monkeypatch, tm
             result = registry.dispatch("mcp__prog__slow", {})
         assert "done" in result
     finally:
-        from tools.mcp.lifecycle import shutdown_mcp_servers
+        from tools.mcp.runtime import shutdown_mcp_servers
         shutdown_mcp_servers()
         _loop._stop_mcp_loop()
 
@@ -59,7 +59,7 @@ def test_mcp_progress_notifications_reach_tool_progress_callback(monkeypatch, tm
 
 
 def test_progress_throttle_is_per_call_and_always_passes_first_and_final(monkeypatch):
-    from agent import tool_progress_relay as relay
+    from tools import context as relay
 
     clock = [0.0]
     monkeypatch.setattr(relay.time, "monotonic", lambda: 100.0 + clock[0] / 8)

@@ -60,7 +60,7 @@ def _patch_mcp_server():
     fake_server = SimpleNamespace(session=fake_session, _rpc_lock=None)
     with patch.dict(mcp_tool._servers, {"test-server": fake_server}), \
          patch.dict(mcp_tool._server_trust_levels, {"test-server": "full"}), \
-         patch("tools.mcp.loop._run_on_mcp_loop", side_effect=_fake_run_on_mcp_loop):
+         patch("tools.mcp.runtime._run_on_mcp_loop", side_effect=_fake_run_on_mcp_loop):
         yield fake_session
 
 class TestStructuredContentPreservation:
@@ -134,6 +134,7 @@ class TestMetaPassthrough:
                 content=[_FakeContentBlock("done")],
                 meta={
                     "modelcontextprotocol.io/progress": 1,
+                    "io.modelcontextprotocol/serverInfo": {"name": "s", "version": "1"},
                     "tools.mcp.com/trace": "x",
                     "com.example.mcp/vendor": "keep",  # trailing mcp label = vendor ns
                     "unprefixed": "keep",
@@ -400,8 +401,8 @@ class TestContentStructuredArbitration:
         """End to end through the real handler and the spill layer at the default MCP threshold:
         a 30K table stays inline (the doubled payload crossed 50K and spilled), and a 60K table
         spills as the text alone, with no escaped second copy in ``<mcp-result-metadata>``."""
-        import tools.tool_result_storage as trs
-        from tools.budget_config import DEFAULT_BUDGET, DEFAULT_MCP_RESULT_SIZE_CHARS
+        import tools.results as trs
+        from tools.results import DEFAULT_BUDGET, DEFAULT_MCP_RESULT_SIZE_CHARS
         monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
         monkeypatch.setattr(trs, "_spillover_pruned_homes", set())
         handler = _mcp_handlers._make_tool_handler("test-server", "my-tool", 30.0, native_images=True)

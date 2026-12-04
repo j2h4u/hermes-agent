@@ -40,7 +40,7 @@ services:
     stop_grace_period: 270s
     # Chromium's sandbox requires user namespaces under Docker's seccomp policy.
     security_opt:
-      - seccomp:./tools/environments/chromium-seccomp.json
+      - seccomp:./terminal_backends/chromium-seccomp.json
     network_mode: host
     volumes:
       - ~/.hermes:/opt/data
@@ -76,7 +76,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 270s
     security_opt:
-      - seccomp:./tools/environments/chromium-seccomp.json
+      - seccomp:./terminal_backends/chromium-seccomp.json
     network_mode: host
     depends_on:
       - gateway

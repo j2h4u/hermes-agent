@@ -158,7 +158,7 @@ class TestNativeImageAttach:
         registry = ToolRegistry()
         with patch("tools.registry.registry", registry), \
              patch.dict(mcp_tool._servers, {"srv": server}), \
-             patch("tools.mcp.loop._run_on_mcp_loop", side_effect=run), \
+             patch("tools.mcp.runtime._run_on_mcp_loop", side_effect=run), \
              patch("hermes_cli.config.load_config", return_value=cfg), \
              patch("agent.auxiliary_client._read_main_provider", return_value="anthropic"), \
              patch("agent.auxiliary_client._read_main_model", return_value="claude-opus-4-5"), \
@@ -181,7 +181,7 @@ class TestNativeImageAttach:
         """The agent loop spills an over-limit text part to a file and keeps only its head. The coordinate map
         is its own part, so it stays next to the resized screenshot (else the model clicks the wrong pixel)."""
         from agent.tool_executor import _persist_multimodal_text_parts
-        from tools.budget_config import BudgetConfig
+        from tools.results import BudgetConfig
         out = self._call(monkeypatch, tmp_path, {})
         first_text = next(p for p in out["content"] if p.get("type") == "text")
         first_text["text"] = first_text["text"].replace("snapshot", "snapshot" + "x" * 200_000, 1)
