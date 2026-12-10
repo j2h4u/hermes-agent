@@ -85,7 +85,7 @@ def _wait_for_cont_init(container: str) -> None:
 def sleep_container(built_image: str, container_name: str) -> Iterator[str]:
     """Long-lived container running `sleep infinity` so we can docker exec into it."""
     subprocess.run(
-        ["docker", "rm", "-f", container_name],
+        ["docker", "rm", "-f", "-v", container_name],
         capture_output=True, check=False,
     )
     r = subprocess.run(

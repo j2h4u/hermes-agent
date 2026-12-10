@@ -198,7 +198,8 @@ RUN set -eu; \
         fi; \
     done; \
     groupadd -o -g "$HERMES_BUILD_GID" hermes && \
-    useradd -o -u "$HERMES_BUILD_UID" -g "$HERMES_BUILD_GID" -m -d /opt/data hermes
+    useradd -o -u "$HERMES_BUILD_UID" -g "$HERMES_BUILD_GID" -m -d /opt/data hermes && \
+    mkdir -p /etc/hermes && id -u hermes > /etc/hermes/build-uid
 
 
 WORKDIR /opt/hermes

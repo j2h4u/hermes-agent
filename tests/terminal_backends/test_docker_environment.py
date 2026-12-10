@@ -4,6 +4,7 @@ import re
 from io import StringIO
 import subprocess
 import tempfile
+from types import SimpleNamespace
 
 import pytest
 
@@ -235,7 +236,7 @@ def test_docker_exec_starts_at_root_before_session_workdir_recovery(monkeypatch)
     commands = []
     monkeypatch.setattr(
         docker_env, "_popen_bash",
-        lambda cmd, stdin_data=None, **kw: commands.append(cmd) or object(),
+        lambda cmd, stdin_data=None, **kw: commands.append(cmd) or SimpleNamespace(),
     )
 
     env._run_bash("pwd")
@@ -256,7 +257,7 @@ def test_runtime_exec_tracks_scope_and_clears_missing_value(monkeypatch):
     monkeypatch.setattr(
         docker_env,
         "_popen_bash",
-        lambda cmd, stdin_data=None, **kw: calls.append((cmd, stdin_data, kw)) or object(),
+        lambda cmd, stdin_data=None, **kw: calls.append((cmd, stdin_data, kw)) or SimpleNamespace(),
     )
     ss.set_multiplex_active(True)
     token = ss.set_secret_scope({"SERVICE_TOKEN": "token-for-profile-a"})
@@ -1254,7 +1255,7 @@ def test_failed_docker_run_cleans_up_orphaned_container(monkeypatch):
     assert len(cleanup_calls) == 1, "docker rm should be called once for the orphaned container"
     rm_cmd = cleanup_calls[0]
     assert rm_cmd[1] == "rm" and rm_cmd[2] == "-f"
-    assert rm_cmd[3].startswith("hermes-"), "should remove the container by its generated name"
+    assert rm_cmd[-1].startswith("hermes-"), "should remove the container by its generated name"
 
 
 def test_docker_run_timeout_cleans_up_orphaned_container(monkeypatch):
@@ -1289,7 +1290,7 @@ def test_docker_run_timeout_cleans_up_orphaned_container(monkeypatch):
     assert len(cleanup_calls) == 1, "docker rm should be called once for the orphaned container"
     rm_cmd = cleanup_calls[0]
     assert rm_cmd[1] == "rm" and rm_cmd[2] == "-f"
-    assert rm_cmd[3].startswith("hermes-"), "should remove the container by its generated name"
+    assert rm_cmd[-1].startswith("hermes-"), "should remove the container by its generated name"
 
 
 
@@ -1897,7 +1898,7 @@ def test_forwarded_secret_values_never_in_argv(monkeypatch):
     monkeypatch.setattr(
         docker_env,
         "_popen_bash",
-        lambda cmd, stdin_data=None, **kw: calls.append((cmd, kw)) or object(),
+        lambda cmd, stdin_data=None, **kw: calls.append((cmd, kw)) or SimpleNamespace(),
     )
     env._init_env_args = init_args
     env._init_env_values = dict(env._init_env_values)

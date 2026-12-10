@@ -22,7 +22,7 @@ async def test_user_context_refs_expand_before_untrusted_forward_metadata():
 
     async def expand(_source, _session_key, text):
         seen.append(text)
-        return "expanded user request"
+        return f"{text}\n\nexpanded user request"
 
     runner._expand_inbound_context_references = expand
     source = SessionSource(platform=Platform.TELEGRAM, chat_id="123")
