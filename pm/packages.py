@@ -1626,7 +1626,7 @@ class Chromium(Package):
         **{target: "Playwright/Chrome-for-Testing publishes no musl build" for target in MUSL_TARGETS},
     }
     emulated_arch_targets = frozenset({"win32-arm64"})
-    _CDN = "https://storage.googleapis.com/chrome-for-testing-public"
+    _CDN = "https://cdn.playwright.dev"
 
     # Chrome-for-Testing platform names.
     # win32-arm64 uses the win64 (x64) build: CfT publishes no native
@@ -1646,9 +1646,9 @@ class Chromium(Package):
         return f"{self.name.replace('-', '_')}-{revision}"
 
     def fetch_url(self, version: str, target: str) -> str:
-        _, _, chrome = version.partition("+")
+        chrome = version.partition("+")[2]
         plat = self._CFT[target]
-        return f"{self._CDN}/{chrome}/{plat}/chrome-{plat}.zip"
+        return f"{self._CDN}/builds/cft/{chrome}/{plat}/chrome-{plat}.zip"
 
     def binary(self, entry: Path, target: str) -> Optional[Path]:
         # Resolve the executable within the selected archive.

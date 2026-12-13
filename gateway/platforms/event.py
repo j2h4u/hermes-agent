@@ -46,10 +46,6 @@ def clean_attachment_filename(name: object) -> str:
     return base
 
 
-def _append_text(existing: Optional[str], new: Optional[str]) -> str:
-    """``existing\\nnew`` when both non-empty; the non-empty one otherwise."""
-    return f"{existing}\n{new}" if existing else new
-
 # The producers ``MessageEvent.turn_origin`` can name: each one only Hermes itself runs.
 # "process_notification": a background process's completion, watch match or liveness tick.
 # "delegation_result": an async delegation's result re-entering its parent session.

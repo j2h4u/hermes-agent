@@ -31,7 +31,15 @@ def _assert_store_busy(msg: str) -> None:
     assert "did not respond in time" not in msg
     assert "--unpin" not in msg
     assert "backup provider" not in msg.lower()
-    assert "hermes cron run d1a2b3c4e5f6" in msg
+    assert "hermes cron runs d1a2b3c4e5f6" in msg
+    assert "job may already have performed actions" in msg
+    assert "before retrying" in msg
+    assert "only when it is safe" in msg
+    assert "database is healthy" not in msg
+    assert "No model call" not in msg
+    assert "bookkeeping write" not in msg
+    assert "held by thread" not in msg
+    assert "another Hermes operation" not in msg
 
 
 def test_writer_mutex_timeout_is_not_a_provider_timeout():

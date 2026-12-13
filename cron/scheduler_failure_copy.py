@@ -155,13 +155,12 @@ def provider_failure_notice(
 
 
 def store_busy_notice(job_name: str, job_id: str) -> str:
-    """The profile's own state.db write lock was held past its patience — not a provider fault."""
+    """Report a state.db write-lock refusal without guessing the job's progress."""
     return (
-        f"⚠️ Cron '{job_name}' failed: another Hermes operation held this profile's state.db write "
-        f"lock past its patience, so the job's own bookkeeping write was refused. No model call is "
-        f"implicated and the database is healthy — this is local write contention, not a provider "
-        f"problem. Run it again with `hermes cron run {job_id}`; if it repeats, the stalling writer "
-        f"is named in the gateway log (`writer mutex unavailable … held by thread … held for Ns`)."
+        f"⚠️ Cron '{job_name}' failed: the state.db write lock was unavailable. The job may "
+        f"already have performed actions. Check `hermes cron runs {job_id}` and the job's effects "
+        f"before retrying, to avoid duplicates. If the lock persists, check the gateway log. "
+        f"Retry with `hermes cron run {job_id}` only when it is safe."
     )
 
 

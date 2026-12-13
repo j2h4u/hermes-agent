@@ -152,6 +152,28 @@ class TestBuildChannelDirectoryWrites:
             "thread_id": "306001",
         }, {"id": "other", "name": "Other chat", "type": "dm"}]
 
+    def test_telegram_merges_configured_cached_and_session_topics_once(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("gateway.channel_directory._load_configured_telegram_dm_topics", lambda: [
+            {"chat_id": "42", "name": "Personal", "topics": [{"name": "Reports", "thread_id": 7}]},
+        ])
+        monkeypatch.setattr("gateway.channel_directory._build_from_sessions", lambda _: [
+            {"id": "42:7", "name": "stale", "type": "dm"},
+            {"id": "42:9", "name": "History", "type": "dm"},
+        ])
+        configured = MagicMock(return_value=[
+            {"id": "42:7", "name": "Adapter", "type": "dm_topic", "thread_id": "7"},
+            {"id": "42:8", "name": "Group", "type": "group", "thread_id": "8"},
+        ])
+        adapter = SimpleNamespace(configured_channels=configured, _dm_topics={"42:Cached": 10})
+        with patch("gateway.channel_directory.DIRECTORY_PATH", tmp_path / "directory.json"):
+            channels = asyncio.run(build_channel_directory({Platform.TELEGRAM: adapter}))["platforms"]["telegram"]
+
+        assert [(c["id"], c["name"]) for c in channels] == [
+            ("42:7", "Personal / Reports"), ("42:8", "Group"),
+            ("42:10", "42 / Cached"), ("42:9", "History"),
+        ]
+        configured.assert_called_once_with()
+
 
 class TestBuildChannelDirectoryOffload:
     def test_discord_builder_runs_off_event_loop_thread(self, tmp_path):

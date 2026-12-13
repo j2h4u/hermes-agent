@@ -136,6 +136,7 @@ async def build_channel_directory(adapters: dict[Any, Any]) -> dict[str, Any]:
     """Build the directory from connected adapters + session data and persist it."""
     from gateway.config import Platform
     platforms: dict[str, list[dict[str, str]]] = {}
+    configured_merged: set[Any] = set()
     for platform, adapter in adapters.items():
         try:
             list_channels = getattr(adapter, "list_channels", None)
@@ -148,6 +149,7 @@ async def build_channel_directory(adapters: dict[Any, Any]) -> dict[str, Any]:
                 platforms["discord"] = await asyncio.to_thread(_build_discord, adapter)
             elif platform == Platform.TELEGRAM:
                 platforms["telegram"] = await asyncio.to_thread(_build_telegram, adapter)
+                configured_merged.add(platform)
             elif platform == Platform.SLACK:
                 platforms["slack"] = await _build_slack(adapter)
         except Exception as e:
@@ -168,7 +170,7 @@ async def build_channel_directory(adapters: dict[Any, Any]) -> dict[str, Any]:
         from gateway.platform_registry import platform_registry
         for entry in platform_registry.loaded_entries():
             await _discover(entry.name)
-    _merge_configured_channels(adapters, platforms)
+    _merge_configured_channels(adapters, platforms, configured_merged)
     _apply_channel_aliases(platforms)
     directory = {"updated_at": datetime.now().isoformat(), "platforms": platforms}
     try:
@@ -178,11 +180,14 @@ async def build_channel_directory(adapters: dict[Any, Any]) -> dict[str, Any]:
     return directory
 
 
-def _merge_configured_channels(adapters: dict[Any, Any], platforms: dict[str, list[dict[str, Any]]]) -> None:
+def _merge_configured_channels(adapters: dict[Any, Any], platforms: dict[str, list[dict[str, Any]]],
+                               already_merged: set[Any]) -> None:
     """Add the targets an adapter's own config declares (``configured_channels()``, e.g. Telegram
     ``extra.dm_topics``) after discovery: session history alone drops them once their sessions are
     pruned (#52629). Discovered entries win on an id collision; label clashes are id-qualified."""
     for platform, adapter in adapters.items():
+        if platform in already_merged:
+            continue
         configured = getattr(adapter, "configured_channels", None)
         if not callable(configured):
             continue

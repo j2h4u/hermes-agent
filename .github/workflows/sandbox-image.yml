@@ -19,7 +19,7 @@ on:
     paths:
       - docker/sandbox-desktop.Dockerfile
       - docker/sandbox-desktop-smoke.sh
-      - tools/environments/chromium-seccomp.json
+      - terminal_backends/chromium-seccomp.json
       - pm/**
       - .github/workflows/sandbox-image.yml
   # Not `release: published`: release automation creates releases with
