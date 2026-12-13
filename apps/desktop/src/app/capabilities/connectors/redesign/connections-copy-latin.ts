@@ -788,3 +788,4 @@ export const es: ConnectionsCopy = {
     whatItDoesHint: 'Elige una o varias. «Todas» borra las demás opciones.'
   }
 }
+

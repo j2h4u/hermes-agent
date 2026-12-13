@@ -189,3 +189,4 @@ def test_a_dependency_the_selected_environment_holds_asks_for_a_restart_not_a_re
 
     assert agent_init.resolve_memory_provider("restartme", say=said.append) is None
     assert len(said) == 1 and "restart Hermes" in said[0] and "pm repair" not in said[0], said
+

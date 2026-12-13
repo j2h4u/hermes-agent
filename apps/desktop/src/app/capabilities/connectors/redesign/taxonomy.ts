@@ -599,3 +599,5 @@ export function suggestedCardsForMode(
 export function cardIdentity(card: ConnectorCardModel): string {
   return `${card.residency}:${normalized(card.slug) || normalized(card.name)}`
 }
+
+

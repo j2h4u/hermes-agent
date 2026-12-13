@@ -1332,3 +1332,4 @@ export const ar: ConnectionsCopy = {
     whatItDoesHint: 'اختر واحدة أو أكثر. «الكل» يمسح الخيارات الأخرى.'
   }
 }
+

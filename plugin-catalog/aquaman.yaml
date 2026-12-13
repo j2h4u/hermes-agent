@@ -20,3 +20,4 @@ capabilities:
   provides_hooks: [on_session_start]
   provides_middleware: []
   requires_env: []
+

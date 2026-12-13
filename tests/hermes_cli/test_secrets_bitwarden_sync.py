@@ -108,3 +108,4 @@ def test_onepassword_sync_honours_preserve_existing_in_preview_and_apply(monkeyp
     assert op_cli.cmd_sync(argparse.Namespace(apply=apply)) == 0
     assert os.environ["EXISTING_VAR"] == "mine"
     assert "skip" in rows["EXISTING_VAR"]
+
