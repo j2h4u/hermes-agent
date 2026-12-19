@@ -25,6 +25,7 @@ from pm.package import (
     _absent_reason,
     _missing_reason,
     _probe_reason,
+    probe_base_env,
     unpack_deb,
 )
 from pm.registry import register
@@ -126,10 +127,10 @@ class BinaryPackage(Package):
         """Deps' env composed in: npm's shim is `#!/usr/bin/env node` and
         must find the node it extends on PATH."""
         if not self.deps:
-            return dict(os.environ)
+            return probe_base_env()
         from pm.install import env_for
 
-        return env_for(*self.deps)
+        return env_for(*self.deps, base_env=probe_base_env())
 
 
 @register
@@ -952,7 +953,7 @@ class Venv(StatePackage):
         is left out (the caller reports it) instead of refusing the whole graph.
         """
         import uuid
-        from pm.environments import install_state_dir, runtime_facts_path
+        from pm.environments import install_state_dir, mark_generation, runtime_facts_path
         from pm.environment import managed_environment  # noqa: TID251
         from pm.lock import Facts
         from pm.native_build import source_build_environment
@@ -973,7 +974,7 @@ class Venv(StatePackage):
                                      else plugin_dirs)
         try:
             generation.mkdir(parents=True)
-            (generation / ".lease-managed").touch()
+            mark_generation(generation, complete=False)
             environment.create()
             prior = Facts(runtime_facts_path(project), strict=repair).get("venv") or {}
             replay = None
@@ -1004,10 +1005,10 @@ class Venv(StatePackage):
                 from pm.recovery import validate_environment
                 validate_environment(venv_command(project, candidate, ("-I",)),
                                      env=dict(environment.env), cwd=resolved_lock.parent)
+            mark_generation(generation, complete=True)
         except BaseException:
             shutil.rmtree(long_root(generation), ignore_errors=True)
             raise
-        (generation / ".lease-managed").touch()
         return {"environment": candidate, "resolved_lock": resolved_lock}
 
 
@@ -1232,7 +1233,6 @@ class Pnpm(BinaryPackage):
     (or none) would build them."""
 
     name = "pnpm"
-    optional = True
     # Lifecycle scripts and node-gyp run on the node pm installs.
     deps = ("node",)
     binary_rel = {"win32": "pnpm.exe", "posix": "pnpm"}
@@ -1594,9 +1594,9 @@ class CuaDriver(BinaryPackage):
         try:
             from tools.computer_use.cua_backend import cua_driver_child_env
 
-            return cua_driver_child_env()
+            return cua_driver_child_env(super()._probe_env())
         except Exception:
-            return dict(os.environ, CUA_DRIVER_RS_TELEMETRY_ENABLED="0")
+            return dict(super()._probe_env(), CUA_DRIVER_RS_TELEMETRY_ENABLED="0")
 
 
 @register
@@ -1651,7 +1651,8 @@ class Chromium(Package):
         return f"{self._CDN}/builds/cft/{chrome}/{plat}/chrome-{plat}.zip"
 
     def binary(self, entry: Path, target: str) -> Optional[Path]:
-        # Resolve the executable within the selected archive.
+        # CfT nests the executable differently per platform. Resolve it
+        # within the selected entry.
         names = {"chrome.exe"} if target.startswith("win32") else {"chrome", "chromium", "Google Chrome for Testing", "Chromium"}
         return next((p for p in sorted(entry.rglob("*")) if p.name in names and p.is_file()), None)
 

@@ -98,9 +98,8 @@ class TestNoMoreRowsRetry:
         """The newer tracked-connection spelling shares the safe rollback retry path."""
         calls = {"n": 0}
         monkeypatch.setattr(
-            db,
-            "_enter_fts_fail_open",
-            lambda _exc: pytest.fail("WAL marker must not enter FTS recovery"),
+            "persistence.sqlite._holder._enter_fts_fail_open",
+            lambda *_args, **_kwargs: pytest.fail("WAL marker must not enter FTS recovery"),
         )
 
         def flaky(conn):
@@ -183,9 +182,8 @@ class TestNoMoreRowsRetry:
                 return getattr(self._wrapped, name)
 
         monkeypatch.setattr(
-            db,
-            "_enter_fts_fail_open",
-            lambda _exc: pytest.fail("WAL marker must not enter FTS recovery"),
+            "persistence.sqlite._holder._enter_fts_fail_open",
+            lambda *_args, **_kwargs: pytest.fail("WAL marker must not enter FTS recovery"),
         )
         db._conn = CommitFailsConnection(real_conn)
         try:

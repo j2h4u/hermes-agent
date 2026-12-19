@@ -141,7 +141,7 @@ def _child(index: int, count: int = 1, **extra) -> dict:
 @pytest.mark.asyncio
 async def test_detached_child_lifecycle_edits_one_bubble_after_generation_advances(scheduled):
     """Late child events keep editing only their initiating turn's bubble, payload-free."""
-    from tools.delegate_tool_progress import _build_child_progress_callback
+    from agent.subagents.progress import _build_child_progress_callback
 
     adapter = _EditingAdapter()
     fake = _FakeTime()
