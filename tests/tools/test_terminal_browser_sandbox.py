@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
-from tools.bot_desktop import runtime, sandbox_host
-from tools.environments import docker, streams
-from tools import browser_session_sandbox
+from bots.desktop import runtime, sandbox_host
+from terminal_backends import docker, streams
+from browser import session_sandbox as browser_session_sandbox
 
 
 def _docker(image):
@@ -37,7 +37,7 @@ def test_only_default_docker_image_uses_the_new_browser_policy(image, expected):
 
 
 def test_ssh_keeps_its_existing_user_policy(monkeypatch):
-    from tools.environments.ssh import SSHEnvironment
+    from terminal_backends.ssh import SSHEnvironment
 
     env = object.__new__(SSHEnvironment)
     env._image = DEFAULT_SANDBOX_IMAGE
@@ -68,7 +68,7 @@ def test_default_docker_checks_actual_browser_user(monkeypatch, uid, valid):
 def test_agent_sandbox_launch_matches_image_policy(monkeypatch, image, bypass):
     env = _docker(image)
     commands = []
-    monkeypatch.setattr("tools.browser_session_cloud.chromium_args", list)
+    monkeypatch.setattr("browser.session_cloud.chromium_args", list)
     monkeypatch.setattr(streams, "run_in", lambda env, argv, **kwargs: (
         commands.append(argv) or SimpleNamespace(returncode=0, stdout=b"123 456\n", stderr=b"")
     ))
