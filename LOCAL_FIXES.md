@@ -164,7 +164,7 @@ not a closed list. Use the existing install metadata and lockfiles, not a new re
 | Muse | Refresh upstream in the separate `j2h4u/hermes-muse` fork, audit its `LOCAL_FIXES.md`, and install the resulting pinned revision through Hermes plugin management. Its persistent installation is not updated by rebuilding Hermes. |
 | Advanced delegation | Refresh the installed official plugin from `NousResearch/hermes-official-plugins` through plugin management; retain role routes, model assignments and reasoning settings. |
 | Honcho | Refresh its separately installed Hermes integration and managed SDK dependencies. The hosted Honcho service itself is provider-managed. Preserve the existing workspace and memory configuration. |
-| Ponytail | Refresh the installed plugin from its canonical Git source and hub, https://github.com/DietrichGebert/ponytail, through the supported installer. Compare Git HEAD even when the manifest version is unchanged; retain disabled auto-apply. |
+| Ponytail | Refresh the installed plugin from its canonical Git source and hub, https://github.com/DietrichGebert/ponytail, through the supported installer. Compare Git HEAD even when the manifest version is unchanged; track main without --ref so the gateway can update the plugin. |
 | Other external plugins | Resolve their actual installation source and update through the supported installer. Missing provenance is a maintenance blocker to resolve, not permission to overwrite with a guessed source. |
 | Third-party skills | Inspect the existing Skills Hub lockfile and other recorded sources; update installed external skills while preserving deliberate local changes. Bundled skills follow Hermes upstream; our own skills have no external version to fetch. |
 | Browser and managed runtimes | Follow upstream Chromium and Playwright versions. Python, Node, uv and certifi updates are upstream-led: retain our current newer pins until upstream catches up, and do not bump proactively without a specific reason. Use Hermes PM and the image build, preserve compatible lockfiles, and audit the retained browser changes. |
@@ -175,7 +175,7 @@ hold explicitly instead of silently skipping the component. Preserve disabled in
 as disabled. Verify the changed components with targeted checks and real integration
 smokes, including Muse job readiness and MCP registration, without rerunning upstream's
 full test suites. Finish with a concise account of what changed, what was already current,
-and any component that remains blocked. Keep plugin auto-apply disabled; do not add a
+and any component that remains blocked. Keep plugin auto-apply enabled. Do not add a
 timer, version registry, routine backup or rollback archive for this workflow.
 
 ### Source integration and deployment
