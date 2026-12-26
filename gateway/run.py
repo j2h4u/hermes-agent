@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- local overlay: one field carries the Telegram subagent activity board flag into the turn context; the file is upstream's largest gateway module and moving its code would widen the merge delta
 """Gateway runner - entry point for messaging platform integrations.
 
 Provides ``start_gateway()`` (start all configured adapters) and ``GatewayRunner`` (lifecycle).
@@ -3824,6 +3825,7 @@ class GatewayRunner(
 
     @dataclasses.dataclass
     class _RunAgentDisplay:
+        """Per-turn display / progress settings resolved by ``_run_agent_display_settings``."""
         user_config: Any = None
         platform_key: Any = None
         enabled_toolsets: Any = None

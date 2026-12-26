@@ -16,6 +16,7 @@ revert an adopted commit blindly: that can undo the upstream implementation too.
 | Cron pinned-route fallback | Keep each job's provider/model/endpoint as its primary, then use the global fallback chain on supported resolution or runtime failures. Allow rebuilt-message restarts up to the retry budget plus the fallback chain length, so every fallback can be tried while runaway restarts remain bounded. Remove when upstream provides equivalent behavior at preflight, resolution and mid-run without leaking endpoint credentials. | `tests/cron/test_cron_pinned_job_fallback.py`, `tests/agent/test_turn_iteration_prep.py` |
 | Telegram message provenance | Keep forward, reply, quote and channel context when batching, queueing, steering or replaying durable input; ignore topic-creation service messages as reply content. Remove only when upstream carries the same context through all these paths. | `tests/gateway/test_telegram_forward_context.py`, `test_telegram_reply_quote.py`, `test_forward_context_rendering.py`, `test_queue_command.py`, `test_steer_command.py`, `test_active_session_text_merge.py`, `test_telegram_text_batching.py`, `test_native_forward_context.py` |
 | Telegram DM topic directory | Use upstream's configured-channel discovery while reading current topics through ConfigBackend and retaining configured names ahead of stale historical names. Keep the remaining naming/backend delta until upstream supplies the same precedence. | `tests/gateway/test_channel_directory.py`, `test_telegram_dm_directory_config.py` |
+| Telegram attachment retention | Upstream preserves attachment flags through albums, shared text batching and busy follow-ups (the local padding implementation was retired on 2026-11-09). Keep the durable album and document regressions as guards; they read admissions through the authority's storage interface handle. | `tests/gateway/test_telegram_album_admission.py`, `tests/gateway/test_telegram_documents.py` |
 | SQLite transient failures | Retry NULL/no-more-rows WAL errors on reads. On writes, retry before the transaction begins, or a SQLite callback error after successful rollback; do not retry uncertain callback settlement or commit failures. Keep until upstream has equivalent handling. | `tests/persistence_sqlite/core/test_no_more_rows_retry.py`, `tests/hermes_cli/test_state_db_guard.py` |
 | Slow integrity checks | Upstream renews the startup-watchdog lease during unclean-start integrity checks. Retain lease renewal during backup integrity checks so a large healthy database does not trigger a restart loop; snapshot copying separately enforces its lock timeout. | `tests/hermes_cli/test_integrity_check_watchdog.py` |
 | Cron storage contention diagnostics | Recognize in-process writer mutex timeouts and cross-process SQLite write-lock timeouts as local storage contention, rather than advising a provider change. | `tests/cron/test_cron_failure_summarizer_store_busy.py` |
@@ -25,7 +26,36 @@ revert an adopted commit blindly: that can undo the upstream implementation too.
 | External Muse | Use our pinned 0.5.4 fork of `j2h4u/hermes-muse`, with its own retained-change inventory. Upstream PR #28 replaced our duplicate notice code; preserve the remaining behavior. Nightly review evaluates every unjudged private turn in the existing 72-hour window, in any language, using the model assigned to Muse; keyword admission filters are removed. Review retains all assistant messages, supports full-turn reads, and carries findings across batches into the daily synthesis, including a summary-only run after the queue is empty. Generated launchers share `scripts/hermes-muse/`, excluded as a directory from our personal-code Ruff audit. Changed health diagnostics go through a wording agent; unchanged diagnostics stay silent. Only the health job's mode is migrated; other job settings/history are preserved. Keep until Muse upstream supplies equivalent behavior. Preserve compatibility with upstream delegation while updating the plugin through plugin management; the plugin does not patch Hermes core. | Separate fork: `tests/review_all_turns_acceptance.py`, nightly kernel contracts, `tests/health_acceptance.py`, `tests/native_host_contract.py`, `tests/wp6_acceptance.py` |
 | Chromium / Playwright and browser sandbox | Use upstream managed Chromium 158.0.8127.88 (resolver revision 1254) and retain Docker browser sandbox wiring (seccomp/user namespaces and no automatic Docker-wide `--no-sandbox`). Retire the remaining sandbox changes when upstream provides equivalent behavior. Google Meet moved to an external plugin; its former Playwright pin and two sandbox launch flags are not included in core. | `tests/pm/test_chromium.py`, `tests/tools/test_terminal_browser_sandbox.py`, `tests/terminal_backends/test_docker_environment.py`, `tests/browser/test_bot_desktop_browser.py` |
 | Native plugin manifest priority | Install native YAML plugins even when their repository also contains another harness's `plugin.json`. Adopted [#125937](https://github.com/NousResearch/hermes-agent/pull/125937) with attribution, keeping current app-availability diagnostics. Retire when selected upstream consistently uses its shared native/portable predicate at the install gate. | `tests/hermes_cli/test_plugins_cmd.py::test_install_gate_skips_foreign_plugin_json_when_native_manifest_present`, real Ponytail install |
-| Detached Telegram status | One editable structural status message per parent turn, surviving detached children, with child heartbeat forwarding to keep its status current. Source: [#90677](https://github.com/NousResearch/hermes-agent/pull/90677), cherry-picked with attribution and adapted for Telegram deferred edits/flood waits. Remove when upstream has equivalent lifecycle, routing and retry behavior. | `tests/gateway/test_subagent_activity_board.py` |
+| Detached Telegram status | One editable structural status message per parent turn, surviving detached children, with child heartbeat forwarding to keep its status current. Source: [#90677](https://github.com/NousResearch/hermes-agent/pull/90677), cherry-picked with attribution and adapted for Telegram deferred edits/flood waits. Remove when upstream has equivalent lifecycle, routing and retry behavior. | `tests/gateway/test_subagent_activity_board.py`, `tests/agent/subagents/test_delegate_status_heartbeat.py` |
+
+## Upstream integration — 2026-12-26
+
+Integrated upstream `0106a5d640` (v1.1.1 plus 368 commits, 4,177 commits after the
+December 19 base `ca270f84d0`) and deployed image `1c48f34adb`. Conflicts were confined to
+four test files: the pinned cron fallback contract keeps its local expectations, the `/steer`
+forward/reply-context test stays beside upstream's unparametrized ancient-turn test, and two
+tests upstream removed as low-value were not restored. Two overlay tests followed upstream
+moves: album admission reads the authority's storage interface handle, and the child-heartbeat
+test imports `_Heartbeat` from `agent/subagents/child_run.py`. Audited every retained source
+difference against the new tip: upstream still excludes pinned jobs from the global fallback
+chain and ships no forward/reply/quote provenance or detached activity board, so none of the
+retained behaviors has an upstream replacement, and upstream's rework of `gateway/run*.py`, the
+Telegram adapter, `cron/scheduler.py`, `persistence/sqlite/_holder.py` and
+`agent/turn_iteration_prep.py` touches none of the local seams. `python scripts/check --base
+upstream/main` passes; `gateway/run.py`, `gateway/run_busy.py` and `gateway/platforms/base.py`
+carry a reviewed `health: allow FILE_LINES` comment for the one-line hooks they host.
+
+Upstream's sealed-install drift fix (#161394, in builds since December 12) treats the build-only
+pnpm as optional inside the image, so the planned local classification is not needed. The boot
+migration raised `_config_version` from 59 to 61 without touching other keys or `.env`
+(backups under `backups/config/`). Python 3.14.10, uv 0.13.8 and the Termux Node pins remain
+ahead of upstream and are retained; Chromium is still 158.0.8127.88. Compresr 2.9.2 is the
+latest release and its threshold patch verified in the plugin environment; `context.engine`
+is the built-in `compressor` since the Compresr outage on December 26. Muse upstream has no
+commits after December 17 (already in our fork), Ponytail equals its remote HEAD, the catalog
+plugins had no update, and `hermes skills update` refreshed `rss-feeds` only. The Skills Hub
+lockfile holds `official` and `url` sources, so the removal of skills.sh and ClawHub changes
+nothing here. All nine enabled MCP servers connect from the new client.
 
 ## Source audit — 2026-12-13
 
@@ -191,6 +221,10 @@ git fetch origin deploy
 Merge upstream into the clean integration checkout, preserve the behavior above,
 and inspect any pending-fix source commits before cherry-picking them with `-x`.
 For upstream changes, rely on upstream CI instead of rerunning its tests locally.
+Run `python scripts/check --base upstream/main` on the merged tree: it judges only the
+overlay's own files. The image-backed tests under `tests/docker/` run against the built image
+with `HERMES_TEST_IMAGE=hermes-agent:upstream-local` and one worker; `test_dump_build_sha.py`
+expects the CI checkout stamp, so confirm the same fact with `hermes dump` in the image.
 Keep the result committed and the source checkout clean before a build. Do not
 create rollback branches, image archives or database copies for routine updates.
 Remove task-owned temporary resources when done. Update the deployment branch

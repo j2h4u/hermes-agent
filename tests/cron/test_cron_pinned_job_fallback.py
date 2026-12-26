@@ -126,7 +126,6 @@ def test_pinned_job_dns_failure_walks_global_chain(tmp_path):
     assert agent_kwargs["provider"] == "openrouter"
 
 
-
 def test_endpoint_pin_is_not_forwarded_to_fallback():
     jc = _CronJobConfig(cfg={"fallback_providers": list(_CHAIN)}, model="local",
                         model_cfg={}, cron_default_provider="")
