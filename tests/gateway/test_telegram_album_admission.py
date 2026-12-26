@@ -32,18 +32,18 @@ class TestTelegramAlbumAdmission(unittest.IsolatedAsyncioTestCase):
         runner.adapters = {Platform.TELEGRAM: self.adapter}
         self.authority = await initialize_session_authority(
             runner, profile_id="default", instance_id="album-test")
-        self.addCleanup(self.authority.db.close)
+        self.addCleanup(self.authority.persistence.close)
         self.authority._schedule = lambda ref: None
         self.source = self.adapter.build_source(
             chat_id="album-chat", user_id="album-user", chat_type="dm", thread_id="album-topic")
 
     async def _assert_saved(self, event, contents, flags):
+        from gateway.session_authority import admission_row
         from gateway.session_envelope import restore_native
-        from hermes_state_runtime import list_session_admissions
 
         receipt = await self.authority.admit_native(event)
-        rows = list_session_admissions(
-            self.authority.db, session_id=receipt.ref.session_id, pending_only=False)
+        rows = [admission_row(record) for record in self.authority.persistence.admissions.list(
+            session_id=receipt.ref.session_id, pending_only=False)]
         self.assertEqual(len(rows), 1)
         restored = restore_native(rows[0]["payload"])
         self.assertEqual(restored.media_text_inlined, flags)

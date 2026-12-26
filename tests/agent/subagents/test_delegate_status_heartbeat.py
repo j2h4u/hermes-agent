@@ -1,8 +1,9 @@
 """Detached child liveness feeds the compact status display."""
 import types
 
+
 def test_heartbeat_relays_a_structural_progress_tick():
-    from tools.delegate_tool_child_run import _Heartbeat
+    from agent.subagents.child_run import _Heartbeat
 
     relayed = []
     child = types.SimpleNamespace(
