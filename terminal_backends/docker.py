@@ -23,6 +23,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Optional
 
+from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
 from hermes_constants import get_hermes_home
 from terminal_backends.environment import BaseEnvironment, EnvironmentConnectionError, _SHELL_ENV_NAME_RE, get_sandbox_dir
 from terminal_backends.config import (
@@ -785,7 +786,6 @@ class DockerEnvironment(BaseEnvironment):
                 image)
         security_args = _build_security_args(
             run_as_host_user and bool(user_args), run_exec=image_uses_s6_init, snap_compat=snap_compat)
-        from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
         if image == DEFAULT_SANDBOX_IMAGE and not any(
             arg.startswith(("seccomp=", "--security-opt=seccomp=")) for arg in validated_extra
         ):

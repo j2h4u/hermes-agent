@@ -25,8 +25,10 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from agent.deadline import poll_until
+from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
 from hermes_constants import get_hermes_home
 from terminal_backends import streams
+from terminal_backends.docker import DockerEnvironment
 
 logger = logging.getLogger(__name__)
 
@@ -201,9 +203,6 @@ def _user_for(env: Any) -> Optional[str]:
 
 
 def default_docker_browser(env: Any) -> bool:
-    from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE
-    from terminal_backends.docker import DockerEnvironment
-
     return isinstance(env, DockerEnvironment) and env._image == DEFAULT_SANDBOX_IMAGE
 
 

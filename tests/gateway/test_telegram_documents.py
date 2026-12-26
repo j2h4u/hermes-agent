@@ -21,7 +21,6 @@ from gateway.platforms.base import (
     SUPPORTED_VIDEO_TYPES,
 )
 from gateway.platforms.event import MessageEvent, MessageType
-from tests.waiting import async_wait_until
 
 
 # ---------------------------------------------------------------------------

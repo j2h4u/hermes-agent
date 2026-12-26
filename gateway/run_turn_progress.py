@@ -229,7 +229,7 @@ class GatewayTurnProgressMixin:
         """Callback invoked by agent on tool lifecycle events."""
         ctx = self._ctx
         # Detached children retain their originating board after the foreground turn ends.
-        observe_subagent_activity(ctx, self._runner, self._schedule, event_type, kwargs)
+        observe_subagent_activity(ctx, self._runner, self._schedule, event_type, kwargs)  # ty: ignore[missing-attribute]  # GatewayRunner mixin
         if local_viewer_turn(self):
             try:
                 from gateway import local_viewer_events

@@ -863,6 +863,7 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
         _thinking_enabled = _display_surface_mode(
             "thinking_progress", default=False, require_platform_override_for={Platform.MATTERMOST},
         ) != "off" and not bot_peer
+        _activity_board_enabled = _display_surface_mode("subagent_activity_board", default=False) != "off" and not bot_peer
         # Slack-native cards need the progress queue even when text tool progress defaults off.
         # Cards are still tool progress. Slack's TIER default (``off``) only quiets the text lane so
         # cards stay on for unconfigured installs, but an operator who WRITES ``tool_progress: off``
@@ -888,9 +889,7 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
             log_queue=queue.Queue() if log_mode_enabled else None,
             interim_assistant_messages_enabled=interim_assistant_messages_enabled,
             _thinking_enabled=_thinking_enabled, _native_slack_task_cards=_native_slack_task_cards,
-            subagent_activity_board_enabled=(
-                _display_surface_mode("subagent_activity_board", default=False) != "off" and not bot_peer
-            ),
+            subagent_activity_board_enabled=_activity_board_enabled,
             needs_progress_queue=tool_progress_enabled or _thinking_enabled or _native_slack_task_cards,
             _generic_status_phrase=_generic_status_phrase,
         )

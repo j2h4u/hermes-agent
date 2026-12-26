@@ -185,7 +185,7 @@ class SubagentActivityBoard:
             else:
                 changed = False
             if child["phase"] not in _TERMINAL:
-                observed_elapsed = max(0.0, self._clock() - child["started_at"])
+                observed_elapsed = max(0.0, self._clock() - float(child["started_at"]))
                 changed |= _format_elapsed(child["elapsed"]) != _format_elapsed(observed_elapsed)
                 child["elapsed"] = observed_elapsed
                 phase = {"subagent.thinking": "thinking", "subagent.tool": "working"}.get(event_type)
@@ -193,7 +193,8 @@ class SubagentActivityBoard:
                     changed |= child["phase"] != phase
                     child["phase"] = phase
                 if event_type == "subagent.tool":
-                    tools = min(_MAX_TOOLS, max(child["tools"], _as_int(payload.get("tool_count"), child["tools"] + 1)))
+                    shown = int(child["tools"])
+                    tools = min(_MAX_TOOLS, max(shown, _as_int(payload.get("tool_count"), shown + 1)))
                     changed |= child["tools"] != tools
                     child["tools"] = tools
                 if event_type == "subagent.complete":
@@ -202,7 +203,7 @@ class SubagentActivityBoard:
                     child["elapsed"] = (
                         max(0.0, float(duration))
                         if isinstance(duration, (int, float))
-                        else max(0.0, self._clock() - child["started_at"])
+                        else max(0.0, self._clock() - float(child["started_at"]))
                     )
                     changed = True
             if not changed:

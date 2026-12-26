@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- local overlay: reply context and forward provenance on busy-steer and queued events; offsetting the growth would mean moving upstream code out of this merge-heavy file
 """Busy-session queueing, slot claims, slash dispatch tables and destructive-slash confirmation
 for GatewayRunner (mixin bound via the MRO).
 
@@ -837,7 +838,7 @@ class GatewayBusySessionMixin:
         from gateway.session import label_shared_sender
 
         source = event.source
-        text = self._prepend_inbound_reply_context(event, source, text)
+        text = self._prepend_inbound_reply_context(event, source, text)  # ty: ignore[missing-attribute]  # GatewayRunner mixin
         refs = [ref.render() for ref in event.context_refs if ref is not None]
         if refs:
             text = "\n\n".join(refs) + "\n\n" + text

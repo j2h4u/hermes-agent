@@ -12,6 +12,7 @@ from datetime import datetime
 import json
 import logging
 import os
+from typing import Any
 
 from gateway.platforms.event import MessageContextRef, MessageEvent, MessageType
 from gateway.session import SessionSource
@@ -350,6 +351,12 @@ def restore_native_source(payload, runner=None):
     return source
 
 
+def _restore_context_ref(ref: Any) -> MessageContextRef:
+    """A stored provenance ref (plain data from the envelope) with its ISO date as a datetime."""
+    fields: Any = {**ref, 'date': datetime.fromisoformat(ref['date']) if ref.get('date') else None}
+    return MessageContextRef(**fields)
+
+
 def restore_native(payload, runner=None):
     envelope = payload['native_text_v1']
     source = restore_native_source(payload, runner)
@@ -358,16 +365,12 @@ def restore_native(payload, runner=None):
         # Epoch 0 pins the retry fingerprint of producers with no provider time (relay, webhook,
         # automation); the turn records local time, as main's arrival-stamped event did.
         timestamp = datetime.now()
-    event_fields = deepcopy(envelope['event'])
-    if 'context_refs' in event_fields:
-        event_fields['context_refs'] = [
-            MessageContextRef(**{**ref, 'date': datetime.fromisoformat(ref['date']) if ref.get('date') else None})
-            for ref in event_fields['context_refs']
-        ]
     event = MessageEvent(text=payload['text'], source=source, timestamp=timestamp,
                         message_type=MessageType(envelope.get('message_type', 'text')),
                         media_urls=restore_native_media(envelope.get('media', [])),
-                        **event_fields)
+                        **deepcopy(envelope['event']))
+    # Stored provenance is plain data: its refs come back as objects with real dates.
+    event.context_refs = [_restore_context_ref(ref) for ref in event.context_refs]
     from gateway.session_moa_turn import restore_moa_turn
     restore_moa_turn(envelope, event)
     if 'webhook_delivery' in envelope:

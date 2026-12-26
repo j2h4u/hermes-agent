@@ -62,7 +62,7 @@ def write_patched_wheel(package: Distribution) -> None:
             name = str(entry)
             if ".." in entry.parts or name.endswith((".pyc", "/RECORD", "/INSTALLER", "/REQUESTED")):
                 continue
-            data = Path(package.locate_file(entry)).read_bytes()
+            data = Path(str(package.locate_file(entry))).read_bytes()
             digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
             rows.append((name, f"sha256={digest}", str(len(data))))
             wheel.writestr(_wheel_entry(name), data)
@@ -130,7 +130,7 @@ if __name__ == "__main__":
         verify()
     elif not sys.argv[1:]:
         package = distribution("compresr")
-        path = Path(package.locate_file("compresr/integrations/hermes/engine.py"))
+        path = Path(str(package.locate_file("compresr/integrations/hermes/engine.py")))
         config_path = path.with_name("_config.py")
         patched = patch_source(path.read_text(encoding="utf-8"), package.version)
         patched_config = patch_config_source(config_path.read_text(encoding="utf-8"))

@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- local overlay: four one-line context_refs merges carry forward provenance through pending, batching and debounce; moving upstream code out to offset them would widen the merge delta
 """Base platform adapter interface; every platform adapter inherits from BasePlatformAdapter."""
 
 import asyncio
